@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>DOMINO POLYMER - Phòng Thi Đấu Hóa Học</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap');
+
+        :root {
+            --bg-grad: linear-gradient(135deg, #fde8e8 0%, #f3e8ff 45%, #e0f2fe 100%);
+            --panel-bg: #fffdf7;
+            --border: 2.5px solid #18181b;
+            --shadow: 4px 4px 0px #18181b;
+            --shadow-sm: 2px 2px 0px #18181b;
+            --ok-bg: #dcfce7;
+            --ok-border: #15803d;
+            --bad-bg: #fee2e2;
+            --bad-border: #b91c1c;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .domino-board-bg {
+            background: var(--bg-grad);
+        }
+
+        .domino-panel {
+            background: var(--panel-bg);
+            border: var(--border);
+            box-shadow: var(--shadow);
+        }
+
+        .domino-card {
+            width: 310px;
+            min-height: 76px;
+            border: 2.2px solid #18181b;
+            box-shadow: var(--shadow-sm);
+            border-radius: 8px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, outline 0.14s ease;
+        }
+
+        .domino-card.interactive {
+            cursor: grab;
+        }
+
+        .domino-card.interactive:hover {
+            transform: translateY(-2px);
+            box-shadow: 3px 3px 0px #18181b;
+        }
+
+        .domino-card.selected-card {
+            outline: 3px solid #2563eb;
+            transform: translateY(-2px);
+        }
+
+        .domino-card.dragging {
+            opacity: 0.45;
+        }
+
+        .card-top {
+            background: #e2e8f0;
+            border-bottom: 1.8px solid #18181b;
+            padding: 3px 8px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-body {
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .cell {
+            padding: 8px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-weight: 700;
+            font-size: 0.88rem;
+            line-height: 1.25;
+        }
+
+        .cell-left {
+            border-right: 1.8px solid #18181b;
+        }
+
+        .cell-right {
+            background: #ffffff;
+        }
+
+        .btn-remove {
+            background: transparent;
+            border: none;
+            padding: 0 4px;
+            font-size: 0.95rem;
+            line-height: 1;
+            font-weight: 900;
+            color: #18181b;
+            cursor: pointer;
+        }
+
+        .btn-remove:hover {
+            color: #dc2626;
+        }
+
+        .drop-slot-current {
+            width: 310px;
+            min-height: 76px;
+            border: 2.5px dashed #18181b;
+            border-radius: 8px;
+            background: #eff6ff;
+            color: #1e3a8a;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.9rem;
+            padding: 8px 10px;
+            text-align: center;
+            transition: background 0.14s ease, transform 0.14s ease;
+        }
+
+        .drop-slot-current.drag-over {
+            background: #fef08a;
+            border-style: solid;
+            transform: scale(1.01);
+        }
+
+        .placed-wrapper.grade-correct .domino-card {
+            border-color: var(--ok-border);
+            box-shadow: 3px 3px 0px var(--ok-border);
+        }
+
+        .placed-wrapper.grade-correct .card-top {
+            background: var(--ok-bg);
+            color: #14532d;
+        }
+
+        .placed-wrapper.grade-wrong .domino-card {
+            border-color: var(--bad-border);
+            box-shadow: 3px 3px 0px var(--bad-border);
+        }
+
+        .placed-wrapper.grade-wrong .card-top {
+            background: var(--bad-bg);
+            color: #7f1d1d;
+        }
+
+        .grade-tag {
+            font-size: 0.72rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-weight: 900;
+        }
+
+        .tag-ok {
+            background: #22c55e;
+            color: #fff;
+        }
+
+        .tag-bad {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        .face-down {
+            width: 100%;
+            min-height: 76px;
+            border: 2.2px solid #18181b;
+            box-shadow: var(--shadow-sm);
+            border-radius: 8px;
+            background: repeating-linear-gradient(
+                -45deg,
+                #cbd5e1,
+                #cbd5e1 8px,
+                #e2e8f0 8px,
+                #e2e8f0 16px
+            );
+        }
+
+        .empty-slot {
+            min-height: 76px;
+            border: 2px dashed #cbd5e1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.82rem;
+            color: #94a3b8;
+            font-weight: 600;
+        }
+
+        @media (max-width: 660px) {
+            .domino-card, .drop-slot-current {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- =========================================================================
+         MÀN HÌNH 1: CỔNG ĐĂNG NHẬP HỌC SINH
+         ========================================================================= -->
+    <div id="view-student-gate" class="min-h-screen flex flex-col justify-between bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-4 sm:p-6">
+        <div class="max-w-5xl w-full mx-auto flex justify-between items-center">
+            <span id="db-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/10 text-emerald-300 border border-white/15">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Firebase Realtime DB: hoa11c2
+            </span>
+            <button type="button" id="btn-switch-teacher" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 text-slate-300 border border-white/15 hover:bg-white/20 hover:text-white transition">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Giáo viên</span>
+            </button>
+        </div>
+
+        <div class="w-full max-w-md mx-auto my-auto">
+            <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-indigo-600 to-violet-600 px-6 py-6 text-white text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mx-auto mb-3 shadow-inner font-black text-lg">
+                        DP
+                    </div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-tight">DOMINO POLYMER</h1>
+                    <p class="text-xs sm:text-sm text-indigo-100 mt-1">Nối chuỗi Domino Polymer theo thứ tự chuẩn</p>
+                </div>
+
+                <form id="form-student-enter" class="p-6 space-y-4">
+                    <div>
+                        <label for="stu-input-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Họ và tên <span class="text-rose-500">*</span></label>
+                        <input type="text" id="stu-input-name" required maxlength="40" placeholder="Nhập họ và tên của bạn..." class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 transition">
+                    </div>
+
+                    <div>
+                        <label for="stu-input-class" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Lớp <span class="text-rose-500">*</span></label>
+                        <input type="text" id="stu-input-class" required maxlength="20" placeholder="Ví dụ: 11C2, 9A1..." class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-600 transition">
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="stu-input-room" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600">Mã phòng <span class="text-rose-500">*</span></label>
+                            <span id="stu-room-locked-badge" class="hidden text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">Đã khóa theo link mời</span>
+                        </div>
+                        <input type="text" id="stu-input-room" required maxlength="12" placeholder="Nhập mã phòng giáo viên cấp..." class="w-full px-4 py-3 rounded-xl border-2 border-slate-200 text-base font-mono-code font-extrabold uppercase tracking-widest text-indigo-700 focus:outline-none focus:border-indigo-600 transition">
+                    </div>
+
+                    <p id="stu-gate-error" class="hidden text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+                    <button type="submit" id="btn-stu-start" class="w-full py-3.5 px-5 rounded-2xl text-sm sm:text-base font-black bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-200 hover:from-indigo-700 hover:to-violet-700 active:scale-[0.99] transition">
+                        VÀO THI ĐẤU
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="h-4"></div>
+    </div>
+
+    <!-- =========================================================================
+         MÀN HÌNH 2: BẢNG ĐIỀU KHIỂN GIÁO VIÊN / NGƯỜI TẠO PHÒNG
+         ========================================================================= -->
+    <div id="view-teacher-dashboard" class="hidden min-h-screen flex-col bg-slate-100">
+        <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center font-black shadow-sm">
+                        DP
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-extrabold">Bảng Điều Khiển Giáo Viên — Domino Polymer</h1>
+                            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/30">Firebase RTDB</span>
+                        </div>
+                        <p class="text-xs text-slate-400">Lưu phòng vào <code>rooms</code> • Lưu điểm học sinh vào <code>hocsinh</code> (Thang điểm 10)</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-teacher-test-play" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                        Chơi Thử Phòng Này
+                    </button>
+                    <button type="button" id="btn-teacher-to-student" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 transition">
+                        Về Màn Hình Học Sinh
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5 flex-1">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <section class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <h2 class="text-base font-extrabold text-slate-900">1. Tạo Phòng Thi Domino Polymer (<code>rooms</code>)</h2>
+                            <p class="text-xs text-slate-500">Bộ 13 thẻ Domino Polymer (1 thẻ xuất phát cố định + 12 thẻ nối tiếp)</p>
+                        </div>
+                        <span id="tch-room-badge" class="px-3 py-1 rounded-xl font-mono-code text-sm font-black bg-indigo-50 text-indigo-700 border border-indigo-200">------</span>
+                    </div>
+
+                    <div>
+                        <label for="tch-room-title" class="block text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-1.5">Tên phòng / Chủ đề bài tập</label>
+                        <input type="text" id="tch-room-title" value="Domino Polymer - Luyện tập" maxlength="80" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-900 focus:outline-none focus:border-indigo-600">
+                    </div>
+
+                    <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1">
+                        <div class="font-extrabold text-slate-900">Cấu trúc bộ đề chuẩn:</div>
+                        <div>• Tổng cộng <strong>13 thẻ</strong>: Thẻ <strong>#1</strong> cố định (<em>Xuất phát | Polymer nhân tạo</em>) + <strong>12 thẻ</strong> kéo thả theo thứ tự từ <strong>#2</strong> đến <strong>#13</strong>.</div>
+                        <div>• Khung kéo thả hiện <strong>lần lượt từng thẻ</strong> theo tiến độ xếp thẻ của học sinh.</div>
+                        <div>• Chấm điểm trên <strong>thang điểm 10</strong>, chỉ rõ vị trí đúng và sai ngay khi nộp bài.</div>
+                    </div>
+
+                    <div class="pt-1 flex flex-wrap items-center gap-2.5">
+                        <button type="button" id="btn-tch-generate-room" class="flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition">
+                            Tạo &amp; Lưu Phòng Lên Firebase
+                        </button>
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="tch-load-code-input" maxlength="10" placeholder="Mở mã phòng..." class="w-32 px-3 py-2.5 rounded-xl border border-slate-300 text-xs font-mono-code font-bold uppercase focus:outline-none focus:border-indigo-600">
+                            <button type="button" id="btn-tch-load-code" class="px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 border border-slate-300 hover:bg-slate-200">Xem</button>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4">
+                    <div>
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+                            <div>
+                                <h2 class="text-base font-extrabold text-slate-900">2. Chia Sẻ Cho Học Sinh</h2>
+                                <p class="text-xs text-slate-500">Học sinh mở link sẽ nhập Tên, Lớp &amp; Mã phòng</p>
+                            </div>
+                            <span id="tch-cloud-pill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                Firebase: URL đã cấu hình
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-4 bg-emerald-50/80 border border-emerald-200 rounded-2xl p-3.5">
+                            <div id="tch-qr-box" class="w-24 h-24 bg-white p-1.5 rounded-xl border border-emerald-200 shrink-0 flex items-center justify-center text-xs text-slate-400">Chưa tạo phòng</div>
+                            <div class="space-y-1 min-w-0">
+                                <div class="text-[11px] font-bold text-emerald-800 uppercase">Mã phòng học sinh nhập:</div>
+                                <div id="tch-room-code-display" class="font-mono-code text-2xl font-black text-emerald-700 tracking-wider">------</div>
+                                <div id="tch-room-summary" class="text-xs text-emerald-800 font-medium">13 thẻ Domino Polymer • Thang điểm 10</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Link chia sẻ (Tự khóa giao diện Học sinh)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="tch-share-link" readonly value="Tạo phòng để có liên kết" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-mono-code text-slate-700 focus:outline-none">
+                            <button type="button" id="btn-tch-copy-link" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-emerald-600 text-white hover:bg-emerald-700 shrink-0">Sao Chép Link</button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 pt-1">
+                            <button id="btn-tch-copy-code" type="button" class="py-2 rounded-xl bg-slate-100 border text-xs font-bold">Sao chép mã</button>
+                            <button id="btn-tch-refresh" type="button" class="py-2 rounded-xl bg-slate-100 border text-xs font-bold">Tải kết quả</button>
+                        </div>
+                        <p id="tch-message" role="status" class="text-xs font-semibold text-slate-600"></p>
+                    </div>
+                </section>
+            </div>
+
+            <section class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm">
+                <h2 class="text-base font-extrabold mb-2">3. Kết quả học sinh</h2>
+                <p class="text-xs text-slate-500 mb-3">Điểm thang 10 được ghi khi học sinh nộp bài đủ 13 thẻ.</p>
+                <div id="tch-results" class="overflow-x-auto text-sm">Chưa có kết quả.</div>
+            </section>
+
+            <section class="bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
+                <h2 class="text-base font-extrabold">4. Kết nối Firebase Realtime Database</h2>
+                <p class="text-xs text-slate-600">Đã cài sẵn địa chỉ Firebase hoa11c2. Có thể thay đổi <b>Realtime Database URL</b> nếu cần dùng dự án khác. Không nhập mật khẩu hay khoá quản trị. Cần thiết lập quy tắc truy cập và xác thực phù hợp trong Firebase trước khi sử dụng thực tế.</p>
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input id="firebase-url" type="url" placeholder="https://ten-du-an-default-rtdb.asia-southeast1.firebasedatabase.app" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+                    <button id="btn-save-firebase" type="button" class="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm">Lưu cấu hình</button>
+                </div>
+                <p id="firebase-status" class="text-xs font-medium text-amber-700">Chưa cấu hình: chỉ lưu phòng trên trình duyệt này.</p>
+                <p class="text-xs text-slate-600">Học sinh mở bản HTML này và nhập mã phòng sẽ tự sử dụng Firebase hoa11c2; link/QR mời cũng mang theo cấu hình kết nối. Không đặt khóa quản trị hay mật khẩu trong HTML.</p>
+            </section>
+        </main>
+    </div>
+
+    <!-- =========================================================================
+         MÀN HÌNH 3: TRÒ CHƠI DOMINO POLYMER (KHUNG KÉO THẢ LẦN LƯỢT TỪNG THẺ)
+         ========================================================================= -->
+    <div id="view-game" class="hidden min-h-screen domino-board-bg p-3 sm:p-6">
+        <div class="max-w-6xl mx-auto space-y-4">
+            <header class="domino-panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <h1 class="text-lg sm:text-xl font-black tracking-tight text-zinc-900">DOMINO POLYMER</h1>
+                    <div id="domino-timer" class="bg-yellow-200 border-2 border-zinc-900 rounded-md px-3 py-1 font-mono-code font-extrabold text-sm">00:00</div>
+                    <span id="game-student-info" class="text-xs sm:text-sm font-bold text-zinc-700"></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-domino-start" class="bg-blue-400 hover:bg-blue-500 text-zinc-950 font-extrabold text-sm px-4 py-2 rounded-lg border-2 border-zinc-900 shadow-[2px_2px_0_#18181b] disabled:opacity-45 disabled:cursor-not-allowed">
+                        Bắt đầu
+                    </button>
+                    <button type="button" id="btn-domino-complete" disabled class="bg-emerald-400 hover:bg-emerald-500 text-zinc-950 font-extrabold text-sm px-4 py-2 rounded-lg border-2 border-zinc-900 shadow-[2px_2px_0_#18181b] disabled:opacity-45 disabled:cursor-not-allowed">
+                        Hoàn tất
+                    </button>
+                    <button type="button" id="btn-domino-reset" class="bg-rose-400 hover:bg-rose-500 text-zinc-950 font-extrabold text-sm px-3.5 py-2 rounded-lg border-2 border-zinc-900 shadow-[2px_2px_0_#18181b]">
+                        Reset
+                    </button>
+                    <button type="button" id="btn-game-exit" class="bg-white hover:bg-zinc-100 text-zinc-950 font-extrabold text-sm px-3.5 py-2 rounded-lg border-2 border-zinc-900 shadow-[2px_2px_0_#18181b]">
+                        Thoát
+                    </button>
+                </div>
+            </header>
+
+            <main class="domino-panel rounded-xl p-4 space-y-4">
+                <div id="domino-status" class="bg-blue-100 border-2 border-zinc-900 rounded-lg px-4 py-2.5 font-bold text-sm text-zinc-900">
+                    Nhấn Bắt đầu để lật thẻ và tính giờ.
+                </div>
+
+                <!-- Chuỗi domino: hiển thị các thẻ đã xếp + CHỈ 1 khung đích tiếp theo cho thẻ kế tiếp -->
+                <section id="domino-chain-box" class="bg-slate-100 border-2 border-zinc-900 rounded-lg p-3.5 flex flex-wrap items-center gap-2.5"></section>
+
+                <!-- Ngân hàng 12 thẻ -->
+                <section id="domino-bank-box" class="bg-[#fffdf7] border-2 border-zinc-900 rounded-lg p-3.5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></section>
+
+                <div id="domino-footer-note" class="bg-white border-2 border-zinc-900 rounded-lg px-4 py-2.5 text-center font-bold text-sm text-slate-600">
+                    Kéo thẻ từ ngân hàng bên dưới thả vào từng ô domino lần lượt theo thứ tự.
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MÀN HÌNH 4: KẾT QUẢ THANG ĐIỂM 10 & CHI TIẾT ĐÚNG / SAI
+         ========================================================================= -->
+    <div id="view-result" class="hidden min-h-screen domino-board-bg flex-col items-center justify-center p-4 sm:p-6">
+        <div class="domino-panel max-w-4xl w-full rounded-2xl p-6 sm:p-8 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b-2 border-zinc-200 pb-4">
+                <div>
+                    <h1 class="text-2xl font-black text-zinc-900">Kết quả thi đấu — DOMINO POLYMER</h1>
+                    <p id="result-student-meta" class="text-sm font-semibold text-zinc-600 mt-0.5"></p>
+                </div>
+                <div class="text-right">
+                    <div id="result-score-10" class="text-3xl font-black text-indigo-700">0 / 10 điểm</div>
+                    <div id="result-raw-count" class="text-xs font-extrabold text-zinc-700"></div>
+                </div>
+            </div>
+
+            <div id="result-wrong-right-summary" class="rounded-xl border-2 border-zinc-900 bg-yellow-100 px-4 py-3 text-sm font-bold text-zinc-900"></div>
+
+            <div id="result-answers" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-80 overflow-y-auto pr-1"></div>
+
+            <div class="flex flex-wrap justify-between items-center gap-3 pt-2">
+                <button type="button" id="btn-result-replay" class="rounded-xl bg-amber-300 hover:bg-amber-400 text-zinc-950 border-2 border-zinc-900 px-5 py-3 font-black text-sm shadow-[2px_2px_0_#18181b]">
+                    Làm lại bài này
+                </button>
+                <button type="button" id="btn-result-home" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white border-2 border-zinc-900 px-5 py-3 font-black text-sm shadow-[2px_2px_0_#18181b]">
+                    Về màn hình chính
+                </button>
+            </div>
+        </div>
+    </div>
+
+<script>
+'use strict';
+
+const $ = id => document.getElementById(id);
+const STORE = 'chem-classroom-rooms-v1';
+const DBSTORE = 'chem-classroom-db-url-v1';
+const DEFAULT_FIREBASE_DATABASE_URL = 'https://hoa11c2-default-rtdb.asia-southeast1.firebasedatabase.app';
+
+// Bộ 12 thẻ kéo thả nối tiếp sau thẻ #1 cố định ("Xuất phát | Polymer nhân tạo")
+const DOMINO_CARDS = [
+    { id: 'c1', left: 'Phản ứng giảm mạch', right: 'Happy', leftColor: '#dcfce7' },
+    { id: 'c2', left: 'Tơ nitron', right: 'Vật liệu composite', leftColor: '#ffedd5' },
+    { id: 'c3', left: 'Tơ Visco', right: 'M=62,5n', leftColor: '#e0f2fe' },
+    { id: 'c4', left: 'Cao su buna', right: 'May quần áo ấm', leftColor: '#fce7f3' },
+    { id: 'c5', left: 'Cao su buna-S', right: 'Cấu trúc giống cao su thiên nhiên', leftColor: '#fef9c3' },
+    { id: 'c6', left: 'Phản ứng tăng mạch', right: 'Thủy phân tinh bột', leftColor: '#f3e8ff' },
+    { id: 'c7', left: 'Vật liệu cốt - Vật liệu nền', right: 'Mạch nhánh', leftColor: '#ede9fe' },
+    { id: 'c8', left: 'Cao su isopren', right: 'Quá trình lưu hóa cao su', leftColor: '#ccfbf1' },
+    { id: 'c9', left: 'Nylon-6', right: 'PMM', leftColor: '#d1fae5' },
+    { id: 'c10', left: 'PVC', right: 'Trùng hợp buta-1,3-diene', leftColor: '#dcfce7' },
+    { id: 'c11', left: 'Amylopectin', right: 'Trùng ngưng H2N-(CH2)5-COOH', leftColor: '#ffe4e6' },
+    { id: 'c12', left: 'Thủy tinh hữu cơ', right: 'Đồng trùng hợp', leftColor: '#e0e7ff' }
+];
+
+// Thứ tự đáp án chuẩn cho các ô #2 .. #13
+const EXPECTED_ORDER = [
+    'c3',  // #2
+    'c2',  // #3
+    'c7',  // #4
+    'c8',  // #5
+    'c5',  // #6
+    'c4',  // #7
+    'c10', // #8
+    'c9',  // #9
+    'c11', // #10
+    'c6',  // #11
+    'c1',  // #12
+    'c12'  // #13
+];
+
+let roomCode = '';
+let game = null;
+let timer = null;
+const locked = Boolean(new URL(location.href).searchParams.get('room'));
+const codeFromLink = (new URL(location.href)).searchParams.get('room');
+
+function validDbUrl(value) {
+    try {
+        const u = new URL(value);
+        return u.protocol === 'https:' && !u.username && !u.password &&
+            (/\.firebasedatabase\.app$/.test(u.hostname) || /\.firebaseio\.com$/.test(u.hostname)) &&
+            (u.pathname === '/' || u.pathname === '') && !u.search && !u.hash;
+    } catch {
+        return false;
+    }
+}
+
+const incomingDb = new URL(location.href).searchParams.get('db') || '';
+const defaultDb = DEFAULT_FIREBASE_DATABASE_URL.trim().replace(/\/$/, '');
+const savedDb = (localStorage.getItem(DBSTORE) || '').replace(/\/$/, '');
+let dbUrl = [incomingDb.replace(/\/$/, ''), defaultDb, savedDb].find(validDbUrl) || '';
+if (dbUrl) localStorage.setItem(DBSTORE, dbUrl);
+
+function safeCode(v) {
+    return String(v || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 10);
+}
+
+function rooms() {
+    try {
+        return JSON.parse(localStorage.getItem(STORE) || '{}');
+    } catch {
+        return {};
+    }
+}
+
+function saveLocal(code, value) {
+    const all = rooms();
+    all[code] = value;
+    localStorage.setItem(STORE, JSON.stringify(all));
+}
+
+function message(id, text, isError = false) {
+    $(id).textContent = text;
+    $(id).classList.toggle('text-rose-600', isError);
+}
+
+function view(name) {
+    for (const id of ['view-student-gate', 'view-teacher-dashboard', 'view-game', 'view-result']) {
+        $(id).classList.add('hidden');
+        $(id).classList.remove('flex');
+    }
+    $(name).classList.remove('hidden');
+    if (name === 'view-teacher-dashboard' || name === 'view-result') {
+        $(name).classList.add('flex');
+    }
+    window.scrollTo(0, 0);
+}
+
+function updateDbStatus() {
+    const enabled = Boolean(dbUrl);
+    $('db-status-badge').textContent = enabled ? 'Firebase: đã cấu hình URL (hoa11c2)' : 'Chế độ cục bộ • Chưa kết nối Firebase';
+    $('tch-cloud-pill').textContent = enabled ? 'Firebase: URL đã cấu hình' : 'Chỉ lưu trên thiết bị này';
+    $('firebase-status').textContent = enabled
+        ? 'Đã lưu URL: ' + dbUrl + ' — dữ liệu chỉ đồng bộ nếu quyền truy cập Firebase cho phép.'
+        : 'Chưa cấu hình: phòng chỉ hoạt động trên trình duyệt này.';
+    $('firebase-url').value = dbUrl;
+}
+
+async function requestDb(path, method = 'GET', data) {
+    if (!dbUrl) throw new Error('Chưa cấu hình Firebase Realtime Database URL.');
+    const u = new URL(dbUrl + '/');
+    if (!/^https:\/\//.test(dbUrl) || (!u.hostname.endsWith('.firebasedatabase.app') && !u.hostname.endsWith('.firebaseio.com'))) {
+        throw new Error('URL không phải Firebase Realtime Database hợp lệ.');
+    }
+    const response = await fetch(dbUrl + '/' + path + '.json', {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: data === undefined ? undefined : JSON.stringify(data),
+        cache: 'no-store'
+    });
+    if (!response.ok) {
+        throw new Error('Firebase HTTP ' + response.status + '; kiểm tra URL, quyền truy cập và quy tắc bảo mật.');
+    }
+    return response.json();
+}
+
+async function getRoom(code) {
+    if (dbUrl) return await requestDb('rooms/' + code);
+    return rooms()[code] || null;
+}
+
+async function putRoom(code, room) {
+    if (dbUrl) await requestDb('rooms/' + code, 'PUT', room);
+    else saveLocal(code, room);
+}
+
+const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+
+function shareLink(code) {
+    const url = new URL(location.href);
+    url.searchParams.set('room', code);
+    if (dbUrl) url.searchParams.set('db', dbUrl);
+    else url.searchParams.delete('db');
+    url.hash = '';
+    return url.toString();
+}
+
+function displayRoom(room) {
+    roomCode = room.code;
+    $('tch-room-badge').textContent = room.code;
+    $('tch-room-code-display').textContent = room.code;
+    $('tch-room-title').value = room.title || 'Domino Polymer';
+    $('tch-room-summary').textContent = '13 thẻ Domino Polymer • Thang điểm 10';
+    $('tch-share-link').value = shareLink(room.code);
+    $('tch-qr-box').replaceChildren();
+    const img = document.createElement('img');
+    img.alt = 'QR liên kết phòng';
+    img.width = 88;
+    img.height = 88;
+    img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=176x176&data=' + encodeURIComponent(shareLink(room.code));
+    img.onerror = () => { $('tch-qr-box').textContent = 'Không tải được mã QR'; };
+    $('tch-qr-box').append(img);
+}
+
+async function loadResults() {
+    if (!roomCode) {
+        $('tch-results').textContent = 'Hãy tạo hoặc mở phòng trước.';
+        return;
+    }
+    try {
+        const scores = dbUrl ? await requestDb('hocsinh/' + roomCode) : ((rooms()[roomCode] || {}).scores || {});
+        const entries = Object.values(scores || {}).sort((a, b) => (b.score10 ?? b.correct) - (a.score10 ?? a.correct) || a.elapsed - b.elapsed);
+        if (!entries.length) {
+            $('tch-results').textContent = 'Chưa có kết quả.';
+            return;
+        }
+        const table = document.createElement('table');
+        table.className = 'min-w-full text-left border-collapse';
+        const trHead = document.createElement('tr');
+        for (const label of ['Học sinh', 'Lớp', 'Điểm (thang 10)', 'Số thẻ đúng', 'Thời gian (giây)', 'Nộp lúc']) {
+            const th = document.createElement('th');
+            th.className = 'border-b p-2 font-bold';
+            th.textContent = label;
+            trHead.append(th);
+        }
+        table.append(trHead);
+        for (const item of entries) {
+            const tr = document.createElement('tr');
+            const s10 = item.score10 !== undefined ? item.score10 + '/10' : (item.correct + '/' + item.total);
+            for (const val of [item.name, item.className, s10, item.correct + '/' + item.total, item.elapsed, new Date(item.submittedAt).toLocaleString('vi-VN')]) {
+                const td = document.createElement('td');
+                td.className = 'border-b p-2';
+                td.textContent = val;
+                tr.append(td);
+            }
+            table.append(tr);
+        }
+        $('tch-results').replaceChildren(table);
+    } catch (e) {
+        message('tch-message', 'Không tải được kết quả: ' + e.message, true);
+    }
+}
+
+$('btn-switch-teacher').onclick = () => {
+    if (locked) {
+        message('stu-gate-error', 'Liên kết dành cho học sinh không mở chức năng giáo viên.', true);
+        $('stu-gate-error').classList.remove('hidden');
+        return;
+    }
+    view('view-teacher-dashboard');
+};
+
+$('btn-teacher-to-student').onclick = () => view('view-student-gate');
+
+$('btn-save-firebase').onclick = () => {
+    const val = $('firebase-url').value.trim().replace(/\/$/, '');
+    if (val && !validDbUrl(val)) {
+        message('firebase-status', 'URL không hợp lệ; cần URL của Firebase Realtime Database.', true);
+        return;
+    }
+    dbUrl = val;
+    localStorage.setItem(DBSTORE, dbUrl);
+    updateDbStatus();
+    if (roomCode) {
+        $('tch-share-link').value = shareLink(roomCode);
+        const qr = $('tch-qr-box').querySelector('img');
+        if (qr) qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=176x176&data=' + encodeURIComponent(shareLink(roomCode));
+    }
+    message('tch-message', 'Đã lưu cấu hình. Link và QR phòng sẽ tự mang theo địa chỉ Firebase.');
+};
+
+$('btn-tch-generate-room').onclick = async () => {
+    const b = $('btn-tch-generate-room');
+    b.disabled = true;
+    message('tch-message', 'Đang tạo phòng...');
+    try {
+        const code = randomCode();
+        const room = {
+            code,
+            gameType: 'domino-polymer',
+            title: $('tch-room-title').value.trim() || 'Domino Polymer',
+            totalCards: 13,
+            createdAt: Date.now()
+        };
+        await putRoom(code, room);
+        displayRoom(room);
+        message('tch-message', dbUrl ? 'Đã lưu phòng lên Firebase.' : 'Đã tạo phòng cục bộ. Muốn học sinh dùng thiết bị khác, hãy cấu hình Firebase.');
+        await loadResults();
+    } catch (e) {
+        message('tch-message', 'Không tạo được phòng: ' + e.message, true);
+    } finally {
+        b.disabled = false;
+    }
+};
+
+$('btn-tch-load-code').onclick = async () => {
+    const code = safeCode($('tch-load-code-input').value);
+    if (!code) {
+        message('tch-message', 'Hãy nhập mã phòng.', true);
+        return;
+    }
+    try {
+        const room = await getRoom(code);
+        if (!room) throw new Error('Không tìm thấy phòng.');
+        displayRoom(room);
+        message('tch-message', 'Đã mở phòng ' + code);
+        await loadResults();
+    } catch (e) {
+        message('tch-message', e.message, true);
+    }
+};
+
+$('btn-tch-refresh').onclick = loadResults;
+$('btn-tch-copy-code').onclick = async () => {
+    try {
+        await navigator.clipboard.writeText(roomCode);
+        message('tch-message', 'Đã sao chép mã ' + roomCode);
+    } catch {
+        message('tch-message', 'Mã phòng: ' + roomCode);
+    }
+};
+$('btn-tch-copy-link').onclick = async () => {
+    try {
+        await navigator.clipboard.writeText($('tch-share-link').value);
+        message('tch-message', 'Đã sao chép liên kết');
+    } catch {
+        message('tch-message', 'Chọn và sao chép liên kết ở ô phía trên.');
+    }
+};
+
+function formatClock(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+}
+
+function shuffleIds(list) {
+    const arr = list.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+}
+
+function getCard(id) {
+    return DOMINO_CARDS.find(c => c.id === id) || null;
+}
+
+function initDominoState(room, name, className, teacherDemo = false) {
+    clearInterval(timer);
+    game = {
+        room,
+        name,
+        className,
+        teacherDemo,
+        started: false,
+        submitted: false,
+        seconds: 0,
+        bankOrder: shuffleIds(DOMINO_CARDS.map(c => c.id)),
+        placed: Array(12).fill(null), // 12 ô tiếp theo sau thẻ #1 cố định
+        selectedCardId: null
+    };
+    $('game-student-info').textContent = (teacherDemo ? '[Chơi thử] ' : '') + name + ' • Lớp ' + className + ' • Phòng ' + room.code;
+    $('domino-timer').textContent = '00:00';
+    view('view-game');
+    renderDomino();
+}
+
+function startDominoClock() {
+    clearInterval(timer);
+    timer = setInterval(() => {
+        if (!game || !game.started || game.submitted) return;
+        game.seconds += 1;
+        $('domino-timer').textContent = formatClock(game.seconds);
+    }, 1000);
+}
+
+// Tìm chỉ số ô tiếp theo cần điền (0..11 tương ứng ô #2..#13)
+function currentTargetSlotIndex() {
+    return game.placed.findIndex(item => item === null);
+}
+
+function placeCardSequential(cardId) {
+    if (!game || !game.started || game.submitted) return;
+    const targetIdx = currentTargetSlotIndex();
+    if (targetIdx === -1) return; // Đã đủ 13 thẻ (1 thẻ #1 + 12 thẻ nối)
+    if (game.placed.includes(cardId)) return;
+
+    game.placed[targetIdx] = cardId;
+    game.selectedCardId = null;
+    renderDomino();
+}
+
+function removePlacedCard(slotIdx) {
+    if (!game || !game.started || game.submitted) return;
+    // Gỡ thẻ ở vị trí slotIdx và đẩy các thẻ phía sau lên để chuỗi luôn liền mạch từng thẻ
+    game.placed.splice(slotIdx, 1);
+    game.placed.push(null);
+    game.selectedCardId = null;
+    renderDomino();
+}
+
+function buildCardNode(card, { slotNumber = null, canRemove = false, slotIdx = null, draggable = false, gradeState = null } = {}) {
+    const el = document.createElement('div');
+    el.className = 'domino-card' + (draggable && !game.submitted ? ' interactive' : '');
+
+    if (draggable && !game.submitted) {
+        el.draggable = true;
+        el.dataset.cardId = card.id;
+        el.addEventListener('dragstart', e => {
+            el.classList.add('dragging');
+            e.dataTransfer.setData('text/plain', card.id);
+        });
+        el.addEventListener('dragend', () => {
+            el.classList.remove('dragging');
+        });
+    }
+
+    const top = document.createElement('div');
+    top.className = 'card-top';
+    const lbl = document.createElement('span');
+    lbl.textContent = slotNumber ? `#${slotNumber}` : '';
+    top.appendChild(lbl);
+
+    if (gradeState === 'ok') {
+        const badge = document.createElement('span');
+        badge.className = 'grade-tag tag-ok';
+        badge.textContent = 'ĐÚNG';
+        top.appendChild(badge);
+    } else if (gradeState === 'bad') {
+        const badge = document.createElement('span');
+        badge.className = 'grade-tag tag-bad';
+        badge.textContent = 'SAI';
+        top.appendChild(badge);
+    } else if (canRemove && !game.submitted && slotIdx !== null) {
+        const btnX = document.createElement('button');
+        btnX.type = 'button';
+        btnX.className = 'btn-remove';
+        btnX.title = 'Gỡ thẻ này';
+        btnX.textContent = '×';
+        btnX.addEventListener('click', e => {
+            e.stopPropagation();
+            removePlacedCard(slotIdx);
+        });
+        top.appendChild(btnX);
+    }
+
+    const body = document.createElement('div');
+    body.className = 'card-body';
+
+    const left = document.createElement('div');
+    left.className = 'cell cell-left';
+    left.style.background = card.leftColor || '#ffffff';
+    left.textContent = card.left;
+
+    const right = document.createElement('div');
+    right.className = 'cell cell-right';
+    right.textContent = card.right;
+
+    body.appendChild(left);
+    body.appendChild(right);
+    el.appendChild(top);
+    el.appendChild(body);
+    return el;
+}
+
+function renderDomino() {
+    if (!game) return;
+    const chain = $('domino-chain-box');
+    const bank = $('domino-bank-box');
+    chain.innerHTML = '';
+    bank.innerHTML = '';
+
+    // 1. Thẻ #1 cố định
+    chain.appendChild(buildCardNode(
+        { left: 'Xuất phát', right: 'Polymer nhân tạo', leftColor: '#fef08a' },
+        { slotNumber: 1 }
+    ));
+
+    // 2. Các thẻ đã đặt vào chuỗi (#2 ..)
+    const placedCount = game.placed.filter(Boolean).length;
+    for (let i = 0; i < placedCount; i++) {
+        const arrow = document.createElement('span');
+        arrow.className = 'font-black text-slate-600 px-0.5';
+        arrow.textContent = '→';
+        chain.appendChild(arrow);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'placed-wrapper';
+        let gradeState = null;
+        if (game.submitted) {
+            const ok = game.placed[i] === EXPECTED_ORDER[i];
+            gradeState = ok ? 'ok' : 'bad';
+            wrap.classList.add(ok ? 'grade-correct' : 'grade-wrong');
+        }
+        wrap.appendChild(buildCardNode(getCard(game.placed[i]), {
+            slotNumber: i + 2,
+            canRemove: true,
+            slotIdx: i,
+            gradeState
+        }));
+        chain.appendChild(wrap);
+    }
+
+    // 3. CHỈ HIỆN LẦN LƯỢT 1 KHUNG KÉO THẢ TIẾP THEO (không hiện thẳng 13 ô trống)
+    const nextIdx = currentTargetSlotIndex();
+    if (nextIdx !== -1) {
+        const arrow = document.createElement('span');
+        arrow.className = 'font-black text-slate-600 px-0.5';
+        arrow.textContent = '→';
+        chain.appendChild(arrow);
+
+        const targetSlotNum = nextIdx + 2;
+        const dropBox = document.createElement('div');
+        dropBox.className = 'drop-slot-current';
+        dropBox.textContent = game.started
+            ? `Kéo thả hoặc chạm thẻ vào ô #${targetSlotNum}`
+            : `Ô #${targetSlotNum} (Nhấn Bắt đầu)`;
+
+        if (game.started && !game.submitted) {
+            dropBox.addEventListener('dragover', e => {
+                e.preventDefault();
+                dropBox.classList.add('drag-over');
+            });
+            dropBox.addEventListener('dragleave', () => {
+                dropBox.classList.remove('drag-over');
+            });
+            dropBox.addEventListener('drop', e => {
+                e.preventDefault();
+                dropBox.classList.remove('drag-over');
+                const cid = e.dataTransfer.getData('text/plain');
+                if (cid) placeCardSequential(cid);
+            });
+            dropBox.addEventListener('click', () => {
+                if (game.selectedCardId) {
+                    placeCardSequential(game.selectedCardId);
+                }
+            });
+        }
+        chain.appendChild(dropBox);
+    }
+
+    // 4. Ngân hàng 12 thẻ
+    const usedSet = new Set(game.placed.filter(Boolean));
+    for (let i = 0; i < 12; i++) {
+        if (!game.started) {
+            const fd = document.createElement('div');
+            fd.className = 'face-down';
+            bank.appendChild(fd);
+            continue;
+        }
+        const cid = game.bankOrder[i];
+        if (!cid || usedSet.has(cid)) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-slot';
+            empty.textContent = 'Đã đưa lên chuỗi';
+            bank.appendChild(empty);
+        } else {
+            const cardObj = getCard(cid);
+            const node = buildCardNode(cardObj, { draggable: true });
+            if (game.selectedCardId === cid) {
+                node.classList.add('selected-card');
+            }
+            node.addEventListener('click', () => {
+                if (game.submitted) return;
+                if (game.selectedCardId === cid) {
+                    placeCardSequential(cid);
+                } else {
+                    game.selectedCardId = cid;
+                    renderDomino();
+                }
+            });
+            bank.appendChild(node);
+        }
+    }
+
+    // 5. Cập nhật trạng thái nút & banner
+    const totalPlacedCards = placedCount + 1; // +1 thẻ #1 cố định
+    const all13Placed = placedCount === 12;
+
+    $('btn-domino-start').disabled = game.started;
+    $('btn-domino-complete').disabled = !game.started || !all13Placed || game.submitted;
+
+    if (!game.started) {
+        $('domino-status').textContent = 'Nhấn Bắt đầu để lật thẻ và tính giờ.';
+        $('domino-footer-note').textContent = 'Kéo thẻ từ ngân hàng bên dưới thả vào từng ô domino lần lượt theo thứ tự.';
+    } else if (all13Placed) {
+        $('domino-status').textContent = 'Đã nối đủ 13 thẻ. Bấm Hoàn tất để chấm điểm thang 10 và xem đúng/sai.';
+        $('domino-footer-note').textContent = 'Đã xếp đủ 13 thẻ. Bấm Hoàn tất để nộp bài.';
+    } else {
+        $('domino-status').textContent = `Đã xếp ${totalPlacedCards}/13 thẻ. Đang mở khung thả cho thẻ #${nextIdx + 2}.`;
+        $('domino-footer-note').textContent = `Kéo thẻ vào ô #${nextIdx + 2} (hoặc chạm 1 lần để chọn, chạm lần 2 / chạm ô #${nextIdx + 2} để đặt).`;
+    }
+}
+
+$('btn-domino-start').onclick = () => {
+    if (!game || game.started) return;
+    game.started = true;
+    game.bankOrder = shuffleIds(DOMINO_CARDS.map(c => c.id));
+    startDominoClock();
+    renderDomino();
+};
+
+$('btn-domino-reset').onclick = () => {
+    if (!game) return;
+    initDominoState(game.room, game.name, game.className, game.teacherDemo);
+};
+
+$('btn-domino-complete').onclick = async () => {
+    if (!game || !game.started || game.submitted) return;
+    if (game.placed.filter(Boolean).length !== 12) return;
+
+    game.submitted = true;
+    clearInterval(timer);
+
+    let correct = 0;
+    const rightSlots = [];
+    const wrongSlots = [];
+    const listEl = $('result-answers');
+    listEl.innerHTML = '';
+
+    for (let i = 0; i < 12; i++) {
+        const slotNum = i + 2;
+        const chosenId = game.placed[i];
+        const expectedId = EXPECTED_ORDER[i];
+        const isOk = chosenId === expectedId;
+        const chosenCard = getCard(chosenId);
+        const expectedCard = getCard(expectedId);
+
+        const row = document.createElement('div');
+        row.className = 'rounded-xl border-2 p-3 text-xs sm:text-sm ' + (isOk
+            ? 'border-emerald-600 bg-emerald-50 text-emerald-950'
+            : 'border-rose-600 bg-rose-50 text-rose-950');
+
+        if (isOk) {
+            correct += 1;
+            rightSlots.push(`#${slotNum}`);
+            row.innerHTML = `<div class="font-black">Ô #${slotNum} — ĐÚNG</div><div class="mt-0.5 font-semibold">${chosenCard.left} | ${chosenCard.right}</div>`;
+        } else {
+            wrongSlots.push(`#${slotNum}`);
+            row.innerHTML = `
+                <div class="font-black">Ô #${slotNum} — SAI</div>
+                <div class="mt-0.5">Bạn chọn: <strong>${chosenCard.left} | ${chosenCard.right}</strong></div>
+                <div class="mt-0.5">Đáp án đúng: <strong>${expectedCard.left} | ${expectedCard.right}</strong></div>
+            `;
+        }
+        listEl.appendChild(row);
+    }
+
+    const rawTen = (correct / 12) * 10;
+    const score10 = Number.isInteger(rawTen) ? Number(rawTen.toFixed(0)) : Number(rawTen.toFixed(2));
+    const elapsed = game.seconds;
+
+    $('result-score-10').textContent = `${score10} / 10 điểm`;
+    $('result-raw-count').textContent = `Khớp đúng ${correct}/12 thẻ nối • Thời gian: ${elapsed} giây`;
+    $('result-wrong-right-summary').textContent =
+        `Đúng tại: ${rightSlots.length ? rightSlots.join(', ') : 'không có'} | ` +
+        `Sai tại: ${wrongSlots.length ? wrongSlots.join(', ') : 'không có'}`;
+    $('result-student-meta').textContent =
+        `${game.name} • Lớp ${game.className} • Phòng ${game.room.code}` +
+        (game.teacherDemo ? ' • Chơi thử (không lưu điểm)' : '');
+
+    view('view-result');
+
+    if (!game.teacherDemo) {
+        const entry = {
+            name: game.name,
+            className: game.className,
+            score10,
+            correct,
+            total: 12,
+            elapsed,
+            submittedAt: Date.now()
+        };
+        try {
+            if (dbUrl) {
+                await requestDb('hocsinh/' + game.room.code + '/' + randomCode() + Date.now(), 'PUT', entry);
+            } else {
+                const localRoom = rooms()[game.room.code];
+                if (localRoom) {
+                    localRoom.scores ||= {};
+                    localRoom.scores[randomCode() + Date.now()] = entry;
+                    saveLocal(game.room.code, localRoom);
+                }
+            }
+            $('result-student-meta').textContent += ' • Đã lưu kết quả';
+        } catch (e) {
+            $('result-student-meta').textContent += ' • KHÔNG lưu được kết quả: ' + e.message;
+        }
+    }
+};
+
+$('form-student-enter').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('stu-input-name').value.trim();
+    const className = $('stu-input-class').value.trim();
+    const code = safeCode($('stu-input-room').value);
+    if (!name || !className || !code) return;
+
+    if (!dbUrl && !rooms()[code]) {
+        $('stu-gate-error').classList.remove('hidden');
+        message('stu-gate-error', 'Máy này chưa biết địa chỉ Firebase. Hãy mở link/QR mời từ giáo viên (có cấu hình Firebase), hoặc sử dụng bản HTML đã khai báo DEFAULT_FIREBASE_DATABASE_URL.', true);
+        return;
+    }
+
+    const btn = $('btn-stu-start');
+    btn.disabled = true;
+    message('stu-gate-error', 'Đang tìm phòng...');
+    $('stu-gate-error').classList.remove('hidden');
+    try {
+        const room = await getRoom(code);
+        if (!room || !room.code) {
+            throw new Error('Không tìm thấy phòng hợp lệ. Kiểm tra mã phòng và kết nối Firebase.');
+        }
+        $('stu-gate-error').classList.add('hidden');
+        initDominoState(room, name, className, false);
+    } catch (err) {
+        message('stu-gate-error', err.message, true);
+    } finally {
+        btn.disabled = false;
+    }
+};
+
+$('btn-teacher-test-play').onclick = async () => {
+    try {
+        if (!roomCode) throw new Error('Hãy tạo hoặc mở phòng trước.');
+        const room = await getRoom(roomCode);
+        if (!room) throw new Error('Không tìm thấy phòng.');
+        initDominoState(room, 'Giáo viên', 'Chơi thử', true);
+    } catch (e) {
+        message('tch-message', e.message, true);
+    }
+};
+
+$('btn-game-exit').onclick = () => {
+    clearInterval(timer);
+    game = null;
+    view('view-student-gate');
+};
+
+$('btn-result-replay').onclick = () => {
+    if (!game) return;
+    initDominoState(game.room, game.name, game.className, game.teacherDemo);
+};
+
+$('btn-result-home').onclick = () => {
+    game = null;
+    view('view-student-gate');
+};
+
+updateDbStatus();
+if (codeFromLink) {
+    $('stu-input-room').value = safeCode(codeFromLink);
+    $('stu-input-room').readOnly = true;
+    $('stu-input-room').classList.add('bg-slate-100');
+    $('stu-room-locked-badge').classList.remove('hidden');
+    $('btn-switch-teacher').classList.add('hidden');
+}
+</script>
+</body>
+</html>
